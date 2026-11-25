@@ -1,8 +1,8 @@
 // One teen: Assessments (Starting, Mid, Ending with their Enable step), rounds and scores, both reports,
-// Assign course, the Analytics tab and the Details tab.
+// the Analytics tab and the Details tab.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check, GraduationCap, Hourglass, CalendarClock, PlayCircle, Bed, CalendarX, Zap, Smartphone } from "lucide-react";
+import { ArrowLeft, Check, Hourglass, CalendarClock, PlayCircle, Bed, CalendarX, Zap, Smartphone } from "lucide-react";
 import api from "@/utils/api";
 import { useShell, Loading, Modal, Pill } from "./DoctorShell";
 import { GroupBars, VBars, WeekDots } from "./charts";
@@ -42,7 +42,7 @@ export default function TeenDetail() {
   const [code, setCode] = useState<string | null>(null);
   const [tab, setTab] = useState<"Rounds" | "Analytics" | "Details">("Rounds");
   const [sel, setSel] = useState<number | null>(null);
-  const [ask, setAsk] = useState<"enable" | "course" | null>(null);
+  const [ask, setAsk] = useState<"enable" | null>(null);
   const [busy, setBusy] = useState(false);
 
   const loadTeen = useCallback(() => {
@@ -98,18 +98,6 @@ export default function TeenDetail() {
       setAsk(null);
     } finally { setBusy(false); }
   };
-  const assignCourse = async () => {
-    setBusy(true);
-    try {
-      const r = await api.post(`/doctors/assign-course?userId=${encodeURIComponent(id)}`);
-      toast(r.data?.message && /already/i.test(r.data.message) ? `${fname} already has every course.` : `Course assigned. ${fname} sees it in ZenomiLearn.`);
-      setTeen({ ...teen, isCourseAssigned: true });
-      setAsk(null);
-    } catch (e) {
-      toast(errMsg(e, "Could not assign the course. Please try again."), true);
-    } finally { setBusy(false); }
-  };
-
   const details = (
     <div className="zdl">
       <span>Email</span><b>{teen.email || "Not given"}</b>
@@ -119,7 +107,6 @@ export default function TeenDetail() {
       {code && <><span>Joined with code</span><b className="zcode">{code}</b></>}
       <span>Joined</span><b>{fmtDay(teen.createdAt)}</b>
       {latest && <><span>Check ins this round</span><b>{latest.cycle.testsCompleted} of 5 done</b></>}
-      <span>ZenomiLearn course</span><b>{teen.isCourseAssigned ? "Assigned" : "Not assigned yet"}</b>
     </div>
   );
 
@@ -136,9 +123,6 @@ export default function TeenDetail() {
               {status && <Pill k={STATUS[status][1]}>{STATUS[status][0]}</Pill>}
               {latest && latest.cycle.testsCompleted >= 5 && <Pill k={latest.cycle.shortReportReleased ? "grey" : "warn"}>Round {latest.n} report {latest.cycle.shortReportReleased ? "sent" : "not sent"}</Pill>}
             </div>
-          </div>
-          <div className="zth-r">
-            {teen.isCourseAssigned ? <Pill k="ok">Course assigned</Pill> : <button className="zb p" onClick={() => setAsk("course")}><GraduationCap />Assign course</button>}
           </div>
         </div>
         <div className="ztabs">
@@ -214,21 +198,11 @@ export default function TeenDetail() {
 
       {ask === "enable" && next?.state === "ready" && (
         <Modal onClose={() => setAsk(null)}>
-          <h3>Enable the {next.stage.toLowerCase()} assessment?</h3>
-          <p className="s">{fname} can then take the five check ins for the {next.stage.toLowerCase()} assessment, and gets a notification. Earlier scores and reports stay as they are.</p>
-          <div className="ft">
-            <button className="zb o" onClick={() => setAsk(null)}>Not now</button>
-            <button className="zb p" disabled={busy} onClick={enable}><PlayCircle />Enable {next.stage.toLowerCase()} assessment</button>
-          </div>
-        </Modal>
-      )}
-      {ask === "course" && (
-        <Modal onClose={() => setAsk(null)}>
-          <h3>Assign the ZenomiLearn course?</h3>
-          <p className="s">{fname} sees the course in ZenomiLearn in the app.</p>
+          <h3>Enable {next.stage.toLowerCase()} assessment?</h3>
+          <p className="s">{fname} gets all five check ins again as the {next.stage} assessment and a notification that it is ready. {next.stage === "Mid" ? "Starting scores stay." : "Starting and Mid scores stay."}</p>
           <div className="ft">
             <button className="zb o" onClick={() => setAsk(null)}>Cancel</button>
-            <button className="zb p" disabled={busy} onClick={assignCourse}><GraduationCap />Assign course</button>
+            <button className="zb p" disabled={busy} onClick={enable}><PlayCircle />Yes, enable</button>
           </div>
         </Modal>
       )}
