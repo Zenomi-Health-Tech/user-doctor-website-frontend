@@ -56,7 +56,7 @@ export interface Summary {
   teens: number;
   kpis: { activeThisWeek: number; activePct: number; roundsDone: number; inLearn: number; avgLearnWeek: number | null; mindfulnessMinutes: number; mindfulnessChange: number; avgSleepHours: number | null; sleepChange: number | null };
   rounds: { round: number; teens: number; averages: Partial<Record<Measure, number | null>> }[];
-  needsYou: { reportsToRelease: number; phqHighThisWeek: number; quiet14Days: number; roundDueThisWeek: number };
+  needsYou: { reportsToRelease: number; phqHighThisWeek: number; quiet14Days: number; roundDueThisWeek: number; assessmentReady?: number };
   journey: { step: string; teens: number }[];
   teensList: SummaryTeen[];
 }

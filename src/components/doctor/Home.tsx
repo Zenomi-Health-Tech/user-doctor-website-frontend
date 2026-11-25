@@ -63,7 +63,7 @@ export default function Home() {
     { icon: FileText, t: "Reports to send", s: "All 5 check ins done, short report not sent yet", n: summary.needsYou.reportsToRelease, k: "warn", to: "/patients?tab=reports&show=notsent" },
     { icon: Flag, t: "PHQ 9 high this week", s: "A score of 15 or more", n: summary.needsYou.phqHighThisWeek, k: "no", to: "/patients?show=needs_you" },
     { icon: Moon, t: "Quiet for 14 days", s: "No activity of any kind", n: summary.needsYou.quiet14Days, k: "plum", to: "/patients?show=quiet" },
-    { icon: CalendarClock, t: "Next round due this week", s: "21 to 28 days since the last round", n: summary.needsYou.roundDueThisWeek, k: "plum", to: "/patients" },
+    { icon: CalendarClock, t: "Assessment ready to enable", s: "Mid at 4 weeks, Ending at 8 weeks", n: summary.needsYou.assessmentReady ?? 0, k: "plum", to: "/patients" },
   ] : [];
 
   const roundSets = (summary?.rounds || []).filter((r) => r.teens > 0);
