@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { Suspense, lazy, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { trackPageView } from "@/utils/track";
@@ -6,6 +6,10 @@ import { SidebarProvider } from "../ui/sidebar";
 import { AppSidebar } from "./sidebar";
 import Header from "./header";
 import MobileBottomNav from "./MobileBottomNav";
+import { isDoctorToken } from "@/components/doctor/lib";
+
+// Clinicians get their own frame (sidebar, top bar, phone bar); teens keep this one unchanged.
+const DoctorShell = lazy(() => import("@/components/doctor/DoctorShell"));
 
 export default function HomeLayout({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
@@ -14,6 +18,10 @@ export default function HomeLayout({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     if (user && !isDoctor) trackPageView(pathname);
   }, [pathname, user, isDoctor]);
+
+  if (isDoctorToken()) {
+    return <Suspense fallback={null}><DoctorShell>{children}</DoctorShell></Suspense>;
+  }
 
   return (
     <SidebarProvider>
