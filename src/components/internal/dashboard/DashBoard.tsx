@@ -573,14 +573,18 @@ export default function Dashboard() {
         // as if it was asking for it again.
         setIsFinalTestLoading(true);
         setPostTestLoading(true);
+        let scoredByService = false;
         try {
           const res = await axios.post(`https://zenomiai.elitceler.com/api/score-test/${currentTestId}`, { answers: formattedAnswers }, { headers: { Authorization: `Bearer ${token}` } });
           const d = res.data?.data ?? res.data ?? {};
           const rawScore = d.user_score ?? d.score ?? 0;
           maxScore = d.max_score_for_test ?? 70;
-          totalScore = maxScore - rawScore; // invert: higher = better for display
+          // Emotional is scored Always 5 to Never 1, so the raw score is
+          // already higher is better (test_config.py). Shown as it is.
+          totalScore = rawScore;
+          scoredByService = true;
         } catch {
-          // Fallback: calculate locally
+          // Fallback for the screen only: calculate locally
           totalScore = formattedAnswers.reduce((sum: number, a: any) => sum + scoreForAnswer(a.answer || ''), 0);
           maxScore = questions.length * 5;
         } finally {
@@ -599,8 +603,14 @@ export default function Dashboard() {
           return { name: c.name, emoji: c.emoji, score: catScore, max: catMax, label: pct >= 0.7 ? 'Thriving' : pct >= 0.4 ? 'Growing' : 'Needs Attention' };
         });
         setEmotionalResults({ score: totalScore, max: maxScore, categories: cats });
-        // Fallback: ensure backend has the raw score for reports/stats
-        await api.put('/users/update-test-score', { testId: currentTestId, score: maxScore - totalScore }).catch((e) => console.error('Failed to update test score:', e));
+        // Make sure the backend has the raw score for reports and stats, but
+        // only the score the scoring service gave. If that call failed (often a
+        // timeout while the server is still building the report), sending a
+        // local guess would close the round with a report built from last
+        // round's answers.
+        if (scoredByService) {
+          await api.put('/users/update-test-score', { testId: currentTestId, score: totalScore }).catch((e) => console.error('Failed to update test score:', e));
+        }
       }
       // For Mindfulness test — compute locally, same scoring as Emotional (1-5 scale, higher = better)
       else if (isMindfulnessQuiz) {
