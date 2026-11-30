@@ -200,9 +200,9 @@ export default function Results() {
             <span className="ms">description</span>Short Report
           </button>
         ) : (reportOf?.testsCompleted ?? 0) > 0 && (
-          <div className="w-full mt-6 px-4 py-3.5 rounded-2xl flex items-center gap-3" style={{ background: 'rgba(255,152,0,0.1)', border: '1px solid rgba(255,152,0,0.3)' }}>
-            <div className="w-4 h-4 flex-shrink-0 rounded-full border-2 border-orange-400 border-t-transparent animate-spin" />
-            <p className="text-sm font-medium" style={{ color: '#e65100' }}>Your report is being generated. Pull down to refresh.</p>
+          <div className="w-full mt-6 px-4 py-3.5 rounded-2xl flex items-center gap-3" style={{ background: '#F1E9F6', border: '1px solid rgba(112,65,128,0.2)' }}>
+            <span className="ms" style={{ color: '#704180' }}>lock_clock</span>
+            <p className="text-sm font-medium" style={{ color: '#704180' }}>Your report is with your clinician. It will show here once it is shared with you.</p>
           </div>
         )}
 
