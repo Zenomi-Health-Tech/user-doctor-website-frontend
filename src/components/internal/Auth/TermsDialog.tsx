@@ -145,7 +145,7 @@ export default function TermsDialog({ open, onAccept, onDecline, type }: TermsDi
           <DialogHeader>
             <DialogTitle className="text-white text-xl font-['Poppins']">Terms & Conditions</DialogTitle>
             <DialogDescription className="text-white/70 font-['Poppins']">
-              Zenomi Health Platform – {isDoctor ? "Clinician" : "Patient"}
+              Zenomi Health Platform – {isDoctor ? "Clinician" : "Teen"}
             </DialogDescription>
           </DialogHeader>
         </div>

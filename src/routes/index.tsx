@@ -27,8 +27,9 @@ const Notifications = lazy(() => import("@/pages/Notification"));
 const Settings = lazy(() => import("@/pages/Setting"));
 const Support = lazy(() => import("@/pages/Support"));
 const LoginScreen = lazy(() => import("@/components/doctor/SignIn"));
-const UserLoginScreen = lazy(() => import("@/components/internal/Auth/LoginUser/login/loginScreen"));
-const ChooseRole = lazy(() => import("@/components/internal/Auth/ChooseRole/page"));
+const UserLoginScreen = lazy(() => import("@/components/teen/TeenSignIn"));
+// Teen or clinician is a tab on the sign in page now (review W0), so /chooserole opens it too.
+const ChooseRole = lazy(() => import("@/components/teen/TeenSignIn"));
 const RegisterScreen = lazy(() => import("@/components/doctor/Register"));
 const UseregisterScreen = lazy(() => import("@/components/internal/Auth/UserRegister/RegisterScreen"));
 const PatientDetails = lazy(() => import("@/components/doctor/TeenDetail"));
