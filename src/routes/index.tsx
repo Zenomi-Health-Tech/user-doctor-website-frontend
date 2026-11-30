@@ -42,6 +42,14 @@ const SleepTracker = lazy(() => import("@/pages/SleepTracker"));
 const MindfulnessPage = lazy(() => import("@/pages/Mindfulness"));
 const DeleteAccount = lazy(() => import("@/pages/DeleteAccount"));
 const PendingApproval = lazy(() => import("@/components/doctor/Pending"));
+const ResetPlayer = lazy(() => import("@/components/teen/ResetPlayer"));
+const ResetKit = lazy(() => import("@/components/teen/ResetKit"));
+const FeelingPlan = lazy(() => import("@/components/teen/FeelingPlan"));
+const SavedPage = lazy(() => import("@/components/teen/Saved"));
+const MyPlanPage = lazy(() => import("@/components/teen/MyPlan"));
+
+// Teen only pages (the daily plan); clinicians go home.
+const teenOnly = (el: JSX.Element) => (isDoctorToken() ? <Navigate to="/dashboard" replace /> : el);
 
 
 export default function AppRouter() {
@@ -126,6 +134,11 @@ export default function AppRouter() {
           path: "/profile/edit",
           element: isDoctorToken() ? <DoctorEditProfile /> : <Navigate to="/profile" replace />,
         },
+        { path: "/reset/:id", element: teenOnly(<ResetPlayer />) },
+        { path: "/reset-kit", element: teenOnly(<ResetKit />) },
+        { path: "/reset-kit/feeling", element: teenOnly(<FeelingPlan />) },
+        { path: "/saved", element: teenOnly(<SavedPage />) },
+        { path: "/my-plan", element: teenOnly(<MyPlanPage />) },
         {
           path: "/notifications",
           element: <Notifications />,
