@@ -8,6 +8,7 @@ import yellowcal from "@/assets/yellowcal.png";
 import purplecal from "@/assets/purplecal.png";
 import greencal from "@/assets/greencal.png";
 import { useNavigate } from "react-router-dom";
+import TeenHome from "@/components/teen/TeenHome";
 
 // Import the WellnessReport component
 import { useAuth } from "@/context/AuthContext"; // Import useAuth from the new context
@@ -61,13 +62,6 @@ interface Appointment {
   };
 }
 
-interface Course {
-  id: string;
-  title: string;
-  category: string;
-  courseLink: string;
-  // add other fields if needed
-}
 
 // Sleep is a severity score (higher = worse), same convention as GAD-7/PHQ-9
 // (see AI-Q-A-Report/app/services/test_config.py "higher_score_is_worse").
@@ -129,7 +123,6 @@ export default function Dashboard() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loadingAppointments, setLoadingAppointments] = useState(true);
   const navigate = useNavigate();
-  const [courses, setCourses] = useState<Course[]>([]);
   const [submittingQuiz] = useState(false);
   const [showProcessing, setShowProcessing] = useState(false);
   const [processingTime, setProcessingTime] = useState(0);
@@ -261,27 +254,6 @@ export default function Dashboard() {
     };
     fetchAppointments();
   }, []);
-
-  useEffect(() => {
-    if (!isDoctor) {
-      const fetchCourses = async () => {
-        try {
-          const authCookie = Cookies.get("auth");
-          let token = "";
-          if (authCookie) {
-            try { token = JSON.parse(authCookie).token; } catch { token = ""; }
-          }
-          const res = await api.get("/users/get-all-courses", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (res.data && res.data.success) {
-            setCourses(res.data.data || []);
-          }
-        } catch { }
-      };
-      fetchCourses();
-    }
-  }, [isDoctor]);
 
   // Fetch checklist status
   useEffect(() => {
@@ -767,11 +739,10 @@ export default function Dashboard() {
 
   // Checklist items - functional based on actual data
   const checklistItems = [
-    { label: `Complete all ${tests.length || 5} assessments`, done: completedCount === tests.length && tests.length > 0, action: () => {} },
+    { label: `Finish all ${tests.length || 5} check ins`, done: completedCount === tests.length && tests.length > 0, action: () => {} },
     { label: "Log your sleep in Sleep Tracker", done: hasSleepLog, action: () => navigate('/sleep-tracker') },
-    { label: "Book a clinician consultation", done: hasAppointment, action: () => navigate('/appointments') },
+    { label: "Book a time with your clinician", done: hasAppointment, action: () => navigate('/appointments') },
   ];
-  const checklistDone = checklistItems.filter(c => c.done).length;
 
   return (
     <div className="relative w-full h-full">
@@ -916,240 +887,52 @@ export default function Dashboard() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col lg:flex-row gap-8 w-full max-w-6xl mx-auto mt-2 sm:mt-6">
-              {/* Left Column: Tests and Courses */}
-              <div className="flex-1 w-full max-w-[650px] font-['Poppins'] mx-auto">
-                <h2 className="text-lg sm:text-2xl font-semibold mb-2 font-['Urbanist'] truncate">
-                  <span role="img" aria-label="wave">👋</span>{" "}
-                  Hey <span className="text-[#8B2D6C] font-bold font-['Urbanist']">{userName || "there"}</span>, ready to check in?
-                </h2>
-                {showProcessing && (
-                  <div className="my-4 w-full max-w-xl mx-auto">
-                    <div className="bg-white rounded-2xl p-3 sm:p-4 flex items-center justify-between shadow">
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <img
-                          src="https://zenomi.s3.ap-south-1.amazonaws.com/testanimations/WhatsApp_Image_2025-06-16_at_15.32.46_e9afbbd2.webp"
-                          alt="Processing"
-                          style={{ width: "48px", height: "48px", objectFit: "contain", display: "block" }}
-                          className="sm:!w-[64px] sm:!h-[64px]"
-                        />
-                        <span className="text-sm sm:text-lg font-semibold">Zenomi AI is processing</span>
-                      </div>
-                      <span className="text-xl font-bold">{processingTime}s</span>
-                    </div>
-                  </div>
-                )}
-                {/* Upcoming Appointment Card */}
-                {nextAppt && (
-                  <div className="mb-4 w-full max-w-xl mx-auto cursor-pointer" onClick={() => navigate('/appointments')}>
-                    <div className="bg-white rounded-2xl p-4 shadow border border-[#8B2D6C]/10">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-semibold text-[#8B2D6C] bg-[#8B2D6C]/10 px-2.5 py-1 rounded-full">Upcoming Appointment</span>
-                        <span className="text-xs text-gray-400">{nextAppt.date || (nextAppt.slotDate && new Date(nextAppt.slotDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }))}</span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-[#8B2D6C]/10 flex items-center justify-center text-[#8B2D6C] font-bold text-sm">
-                          {(nextAppt.doctorName || nextAppt.doctor_name || "Dr").split(" ").map((n: string) => n[0]).join("").slice(0, 2)}
+            <TeenHome
+              tests={tests}
+              userName={userName}
+              onTakeTest={(t) => setSelectedTest(tests.find((x) => x.id === t.id) || null)}
+              busyTestId={showProcessing ? currentTestId : null}
+              steps={checklistItems}
+              extra={<>
+                  {showProcessing && (
+                    <div className="my-4 w-full max-w-xl mx-auto">
+                      <div className="bg-white rounded-2xl p-3 sm:p-4 flex items-center justify-between shadow">
+                        <div className="flex items-center gap-3 sm:gap-4">
+                          <img
+                            src="https://zenomi.s3.ap-south-1.amazonaws.com/testanimations/WhatsApp_Image_2025-06-16_at_15.32.46_e9afbbd2.webp"
+                            alt="Processing"
+                            style={{ width: "48px", height: "48px", objectFit: "contain", display: "block" }}
+                            className="sm:!w-[64px] sm:!h-[64px]"
+                          />
+                          <span className="text-sm sm:text-lg font-semibold">Zenomi AI is processing</span>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-sm text-gray-900 truncate">{nextAppt.doctorName || nextAppt.doctor_name || "Clinician"}</p>
-                          <p className="text-xs text-gray-500">{nextAppt.slotTime || nextAppt.time || ""} · {nextAppt.mode || nextAppt.consultationType || "Consultation"}</p>
-                        </div>
-                        <svg className="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                        <span className="text-xl font-bold">{processingTime}s</span>
                       </div>
                     </div>
-                  </div>
-                )}
-                {/* Tests Section */}
-                {completedCount === tests.length && tests.length > 0 ? (
-                  <>
-                    {/* All Complete Card - matches app */}
-                    <div className="rounded-[20px] relative overflow-hidden mb-4 w-full" style={{ background: 'linear-gradient(135deg, #704180, #8B2D6C)', height: 'auto', minHeight: '160px' }}>
-                      {/* Decorative circles */}
-                      <div className="absolute top-[-10px] right-[80px] w-[60px] h-[60px] rounded-full bg-white/[0.07]" />
-                      <div className="absolute bottom-[20px] right-[40px] w-[100px] h-[100px] rounded-full bg-white/[0.05]" />
-                      <div className="absolute top-[40px] right-[120px] w-[30px] h-[30px] rounded-full bg-white/[0.06]" />
-
-                      <div className="flex items-center justify-between p-5 relative z-10">
-                        <div className="flex-1">
-                          <h2 className="text-lg sm:text-xl font-bold text-white leading-tight font-['Urbanist']">All your tests are<br/>complete!</h2>
-                          <div className="w-[180px] sm:w-[200px] h-1.5 bg-white/20 rounded-full mt-3 mb-1.5">
-                            <div className="h-1.5 rounded-full bg-[#F8AE0E]" style={{ width: '100%' }} />
+                  )}
+                  {/* Upcoming Appointment Card */}
+                  {nextAppt && (
+                    <div className="mb-4 w-full max-w-xl mx-auto cursor-pointer" onClick={() => navigate('/appointments')}>
+                      <div className="bg-white rounded-2xl p-4 shadow border border-[#8B2D6C]/10">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-xs font-semibold text-[#8B2D6C] bg-[#8B2D6C]/10 px-2.5 py-1 rounded-full">Upcoming Appointment</span>
+                          <span className="text-xs text-gray-400">{nextAppt.date || (nextAppt.slotDate && new Date(nextAppt.slotDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }))}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-[#8B2D6C]/10 flex items-center justify-center text-[#8B2D6C] font-bold text-sm">
+                            {(nextAppt.doctorName || nextAppt.doctor_name || "Dr").split(" ").map((n: string) => n[0]).join("").slice(0, 2)}
                           </div>
-                          <p className="text-white/70 text-xs sm:text-sm font-['Urbanist']">{completedCount} of {tests.length} tests completed</p>
-                        </div>
-                        {/* Clipboard illustration */}
-                        <div className="relative w-[90px] h-[120px] flex-shrink-0 ml-4">
-                          <div className="absolute inset-0 rounded-xl border border-white/20 bg-white/[0.15] px-2.5 py-4 flex flex-col justify-evenly">
-                            {[0,1,2,3].map(i => (
-                              <div key={i} className="flex items-center gap-2">
-                                <div className="w-4 h-4 rounded bg-[#F8AE0E] flex items-center justify-center flex-shrink-0">
-                                  <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>
-                                </div>
-                                <div className="flex-1 h-1.5 rounded-full bg-white/30" />
-                              </div>
-                            ))}
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-sm text-gray-900 truncate">{nextAppt.doctorName || nextAppt.doctor_name || "Clinician"}</p>
+                            <p className="text-xs text-gray-500">{nextAppt.slotTime || nextAppt.time || ""} · {nextAppt.mode || nextAppt.consultationType || "Consultation"}</p>
                           </div>
-                          <div className="absolute top-[-2px] left-1/2 -translate-x-1/2 w-9 h-3 rounded bg-white/25" />
+                          <svg className="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                         </div>
                       </div>
                     </div>
-
-                    {/* Zenomi Learn moved outside ternary */}
-                  </>
-                ) : (
-                  <div className="flex flex-col gap-4 font-['Poppins']">
-                    {/* Progress Bar */}
-                    <div>
-                      <p className="text-xs sm:text-sm text-gray-500 mb-1">{completedCount} of {tests.length} completed</p>
-                      <div className="w-full h-2 bg-gray-200 rounded-full">
-                        <div className="h-2 rounded-full bg-gradient-to-r from-[#704180] to-[#8B2D6C]" style={{ width: `${tests.length ? (completedCount / tests.length) * 100 : 0}%` }} />
-                      </div>
-                    </div>
-                    {tests?.map((test) => (
-                      <div
-                        key={test.id}
-                        className="rounded-2xl relative overflow-hidden"
-                        style={{ background: 'linear-gradient(135deg, #704180, #8B2D6C)' }}
-                      >
-                        {/* Corner badge */}
-                        {test.testStatus === "UNLOCKED" && (
-                          <div className="absolute top-0 right-0 z-20 px-4 py-1 text-white text-[10px] font-bold" style={{ background: '#F8AE0E', borderRadius: '0 16px 0 20px' }}>Pending</div>
-                        )}
-                        {test.testStatus === "COMPLETED" && (
-                          <div className="absolute top-0 right-0 z-20 px-4 py-1 text-white text-[10px] font-bold" style={{ background: '#009511', borderRadius: '0 16px 0 20px' }}>Completed</div>
-                        )}
-
-                        <div className="flex items-center gap-3 p-3 sm:p-5">
-                          <img src={test.image_url} alt={test.name} className="w-[70px] h-[70px] sm:w-[100px] sm:h-[100px] rounded-xl object-cover flex-shrink-0" />
-                          <div className="flex-1 min-w-0 flex flex-col gap-3">
-                            <div>
-                              <h3 className="text-base font-semibold text-white truncate">{test.name}</h3>
-                              <p className="text-xs text-white/50 line-clamp-2 mt-0.5">{test.description || "No description"}</p>
-                            </div>
-                            {test.testStatus === "UNLOCKED" && (!showProcessing || currentTestId !== test.id) && (
-                              <button onClick={() => setSelectedTest(test)} className="self-start px-6 py-1.5 rounded-full bg-white/25 text-white text-xs font-bold hover:bg-white/35 transition">
-                                Take test
-                              </button>
-                            )}
-                            {test.testStatus === "COMPLETED" && (
-                              <span className="self-start inline-flex items-center gap-1.5 px-6 py-1.5 rounded-full bg-white/25 text-white text-xs font-bold">
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                                Completed ✓
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Lock overlay */}
-                        {test.testStatus !== "COMPLETED" && test.testStatus !== "UNLOCKED" && (
-                          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/75 rounded-2xl z-10">
-                            <svg className="w-6 h-6 text-white mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <rect x="7" y="11" width="10" height="7" rx="2" />
-                              <path d="M8 11V8a4 4 0 018 0v3" />
-                            </svg>
-                            <span className="text-white text-sm text-center px-4">Complete <strong>{test.unlockDependency || 'previous test'}</strong> to unlock</span>
-                          </div>
-                          )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {/* Short Report Card — matches app _buildShortReportCard, shown when all tests done */}
-                {completedCount === tests.length && tests.length > 0 && (
-                <button
-                  className="w-full flex items-center gap-3.5 px-5 py-4 rounded-2xl mt-4 text-left hover:opacity-90 transition"
-                  style={{ background: 'linear-gradient(135deg, #704180, #8B2D6C)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
-                  onClick={() => navigate('/results')}
-                >
-                  <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.15)' }}>
-                    <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white font-bold text-base font-['Urbanist']">Short Report</p>
-                    <p className="text-white/70 text-xs mt-0.5">View your wellness summary</p>
-                  </div>
-                  <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="white" strokeOpacity="0.7" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>
-                </button>
-                )}
-
-                {/* Zenomi Learn Courses Card - only when all tests done */}
-                {completedCount === tests.length && tests.length > 0 && (
-                <div className="rounded-[20px] overflow-hidden mt-4 w-full" style={{ background: 'linear-gradient(135deg, #704180, #8B2D6C)' }}>
-                  <div className="p-5">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-10 h-10 rounded-xl bg-white/[0.15] flex items-center justify-center text-xl">🎓</div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-white font-bold text-[15px] sm:text-[17px] font-['Urbanist']">Zenomi Learn Courses</h3>
-                        <p className="text-white/50 text-[11px] sm:text-xs">Curated for your wellness journey</p>
-                      </div>
-                      {courses.length > 0 && <div className="px-2.5 py-1 rounded-full bg-white/20 text-white text-xs font-bold">{courses.length}</div>}
-                    </div>
-                    {courses.length > 0 && (
-                      <div className="space-y-2 mb-4">
-                        {courses.map((course) => (
-                          <a key={course.id} href={course.courseLink} target="_blank" rel="noopener noreferrer"
-                            className="flex items-center gap-3 px-3.5 py-3 rounded-[14px] bg-white/10 hover:bg-white/[0.15] transition">
-                            <div className="flex-1 min-w-0">
-                              <p className="text-white text-sm font-semibold truncate">{course.title}</p>
-                              <p className="text-white/50 text-[11px]">{course.category}</p>
-                            </div>
-                            <svg className="w-3.5 h-3.5 text-white/40 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                    <a href="https://zenomilearn.zenomihealth.com" target="_blank" rel="noopener noreferrer"
-                      className="block w-full py-3.5 rounded-[14px] bg-white text-center text-[#704180] text-sm font-bold hover:bg-gray-50 transition">
-                      {courses.length > 0 ? 'View All Courses →' : 'View Courses →'}
-                    </a>
-                  </div>
-                </div>
-                )}
-              </div>
-              {/* Right Column */}
-              <div className="hidden lg:flex w-full lg:w-[340px] flex-col gap-4 font-['Poppins']">
-                {/* Book Therapy Card */}
-                <div className="rounded-2xl overflow-hidden" style={{ background: 'linear-gradient(135deg, #704180, #8B2D6C)' }}>
-                  <div className="p-5 text-white">
-                    <div className="text-lg font-bold mb-1">Need to talk?</div>
-                    <p className="text-white/70 text-sm mb-4">Book a session with a mental health expert</p>
-                    <button onClick={() => navigate("/appointments")} className="px-5 py-2 rounded-full bg-white text-[#8B2D6C] text-sm font-semibold hover:bg-gray-100 transition">
-                      Book Appointment →
-                    </button>
-                  </div>
-                </div>
-                {/* Progress Checklist */}
-                <div className="bg-white rounded-2xl border border-gray-100 p-5">
-                  <div className="flex items-center gap-4 mb-4">
-                    <svg width="56" height="56" className="flex-shrink-0">
-                      <circle cx="28" cy="28" r="24" stroke="#F0EBF4" strokeWidth="5" fill="none" />
-                      <circle cx="28" cy="28" r="24" stroke="#8B2D6C" strokeWidth="5" fill="none"
-                        strokeDasharray={2 * Math.PI * 24}
-                        strokeDashoffset={2 * Math.PI * 24 * (1 - checklistDone / 3)}
-                        strokeLinecap="round" transform="rotate(-90 28 28)" />
-                      <text x="50%" y="50%" textAnchor="middle" dy=".35em" fontSize="14" fill="#8B2D6C" fontWeight="bold">{checklistDone}/3</text>
-                    </svg>
-                    <div>
-                      <div className="font-semibold text-gray-900">Your Progress</div>
-                      <div className="text-xs text-gray-400">Complete all steps for your AHA! moment</div>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    {checklistItems.map((item, i) => (
-                      <div key={i} onClick={!item.done ? item.action : undefined} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all ${item.done ? 'bg-green-50' : 'bg-gray-50 hover:bg-gray-100 cursor-pointer'}`}>
-                        <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${item.done ? 'bg-green-500 text-white' : 'border-2 border-gray-300'}`}>
-                          {item.done && <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>}
-                        </div>
-                        <span className={`flex-1 ${item.done ? 'text-green-700 line-through' : 'text-gray-700'}`}>{item.label}</span>
-                        {!item.done && <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                {/* Zenomi Learn Courses - shown in left column when all tests done */}
-              </div>
-            </div>
+                  )}
+              </>}
+            />
           )}
         </div>
       </div>

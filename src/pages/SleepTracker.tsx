@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import api from "@/utils/api";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
 import LottieLoader from "@/components/shared/LottieLoader";
 import Lottie from "lottie-react";
+import "@/components/teen/teen.css";
 
 interface SleepLog { id: string; hoursOfSleep: number; energyLevel: number; caffeineBeforeBed: boolean; screensInBed: boolean; nightWakeUps: number; createdAt: string; }
 interface SleepSummary { avgSleepHours: number; avgEnergy: number; logCount: number; caffeinePercentage: number; screensPercentage: number; avgNightWakeUps: number; }
@@ -23,7 +22,6 @@ export default function SleepTracker() {
   const [tab, setTab] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const { toast } = useToast();
-  const navigate = useNavigate();
 
   // Log form
   const [hours, setHours] = useState(7);
@@ -136,7 +134,7 @@ export default function SleepTracker() {
       }))
     : [];
 
-  const TABS = ['Log Sleep', 'Sleep History', 'Insights'];
+  const TABS = ['Log sleep', 'History', 'Insights'];
 
   return (
     <div className="min-h-full font-['Poppins'] relative" style={{ background: BG }}>
@@ -170,116 +168,80 @@ export default function SleepTracker() {
         [data-sidebar="sidebar"] { border-right: 1px solid rgba(255,255,255,0.1) !important; }
         [data-sidebar="rail"]::after { background: rgba(255,255,255,0.1) !important; opacity: 1 !important; }
       `}</style>
-      <div className="max-w-2xl mx-auto" style={{ background: BG, minHeight: '100vh' }}>
-        {/* Header */}
-        <div className="px-4 pt-4 pb-2 flex items-center justify-between">
-          <button onClick={() => navigate('/dashboard')} className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.1)' }}>
-            <ChevronLeft className="w-5 h-5 text-white" />
-          </button>
-          <h1 className="text-[22px] font-bold text-white">Sleep Tracker</h1>
-          <button onClick={() => setShowReminder(true)} className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.1)' }}>
-            <span className={`text-lg ${reminder?.enabled ? '' : 'opacity-50'}`}>🔔</span>
-          </button>
-        </div>
-
-        {/* Tabs */}
-        <div className="px-5 py-2.5">
-          <div className="h-[45px] rounded-[25px] flex overflow-hidden" style={{ background: CARD }}>
-            {TABS.map((t, i) => (
-              <button key={t} onClick={() => setTab(i)} className={`flex-1 text-[13px] font-semibold rounded-[25px] transition-all ${tab === i ? 'text-white' : 'text-white/40'}`}
-                style={tab === i ? { background: `linear-gradient(135deg, ${ORANGE}, ${PURPLE})` } : {}}>{t}</button>
-            ))}
+      <div className="tn tsl mx-auto" style={{ background: BG, minHeight: '100vh' }}>
+        {/* Title and tabs: one row on desktop, tabs full width on a phone (review W7, M6) */}
+        <div className="sl-h">
+          <div><h2>Sleep Tracker</h2><p>Log last night in under a minute.</p></div>
+          <div className="sl-tabs">
+            {TABS.map((t, i) => <button key={t} className={tab === i ? 'on' : ''} onClick={() => setTab(i)}>{t}</button>)}
           </div>
         </div>
 
-        <div className="px-5 pb-6">
+        <div className={tab === 0 ? '' : 'max-w-2xl mx-auto'}>
           {/* ── LOG SLEEP ── */}
           {tab === 0 && (
-            <div className="space-y-4 pt-2">
-              {/* Reminder Card — inline in Log Sleep, matches app */}
-              {!reminder?.enabled ? (
-                <div className="w-full p-5 rounded-[20px] border" style={{ background: `linear-gradient(135deg, ${TEAL}26, ${PURPLE}26)`, borderColor: `${TEAL}4D` }}>
-                  <div className="flex items-center gap-3 mb-4">
-                    <span className="text-2xl">🔔</span>
-                    <div><p className="text-white text-[15px] font-semibold">Sleep Reminder</p><p className="text-white/50 text-xs">Get reminded to log your sleep</p></div>
+            <div className="slgrid">
+              <div className="sl-l">
+                {loggedForDate && (
+                  <div className="p-4 rounded-2xl text-center" style={{ background: `${TEAL}22` }}>
+                    <p className="text-white/70 text-sm">✅ You've already logged sleep for {logDate === new Date().toISOString().split('T')[0] ? 'today' : logDate}</p>
                   </div>
-                  <button onClick={() => setShowReminder(true)} className="w-full py-3.5 rounded-[14px] text-white text-sm font-semibold" style={{ background: TEAL }}>⏰  Enable Reminder</button>
+                )}
+                <div className="sc">
+                  <div className="sc-h">
+                    <span className="sc-e">🌙</span>
+                    <div><b>Hours of sleep</b><small>How long did you sleep last night?</small></div>
+                    <span className="sc-big">{hours}<sub>h</sub></span>
+                  </div>
+                  <input type="range" min={0} max={14} step={0.5} value={hours} onChange={e => setHours(+e.target.value)} aria-label="Hours of sleep"
+                    className="tsl-range" style={{ background: `linear-gradient(to right, ${ORANGE} ${(hours/14)*100}%, rgba(255,255,255,0.12) ${(hours/14)*100}%)` }} />
+                  <div className="sc-sll"><span>0h</span><span>7h</span><span>14h</span></div>
                 </div>
-              ) : (
-                <div className="w-full p-4 rounded-[20px] flex items-center gap-3.5" style={{ background: CARD }}>
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: `${TEAL}33` }}>⏰</div>
-                  <div className="flex-1">
-                    <p className="text-white text-sm font-semibold">Daily Reminder</p>
-                    <button onClick={() => setShowReminder(true)} className="flex items-center gap-1.5">
-                      <span className="text-lg font-bold" style={{ color: TEAL }}>{reminder.reminderTimeLocal}</span>
-                      <span className="text-white/30 text-xs">✏️</span>
-                    </button>
+
+                <div className="sc">
+                  <div className="sc-h"><span className="sc-e">⚡</span><div><b>Energy level</b><small>How did you feel after waking up?</small></div></div>
+                  <div className="sc-en">
+                    {ENERGY.map((e, i) => (
+                      <button key={i} className={energy === i + 1 ? 'on' : ''} onClick={() => setEnergy(i + 1)}><b>{e.emoji}</b>{e.label}</button>
+                    ))}
                   </div>
-                  <button onClick={async () => { try { await api.put("/users/sleep-reminder", { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, reminderTimeLocal: reminder.reminderTimeLocal, enabled: false }); setReminder({ ...reminder, enabled: false }); toast({ title: "Reminder disabled", className: "bg-green-500 text-white" }); } catch {} }}
-                    className="w-12 h-7 rounded-full relative" style={{ background: TEAL }}>
-                    <div className="w-5 h-5 rounded-full bg-white absolute top-1 left-6 transition-all" />
+                </div>
+
+                <div className="sl-3">
+                  <YesNo emoji="☕" title="Caffeine before bed?" subtitle="Within 4 hours of bed" value={caffeine} onChange={setCaffeine} />
+                  <YesNo emoji="📱" title="Screens in bed?" subtitle="Phone, tablet or laptop" value={screens} onChange={setScreens} />
+                  <div className="sc scs tsl-wake">
+                    <div className="sc-h"><span className="sc-e">⏰</span><div><b>Night wake ups</b><small>How many times?</small></div></div>
+                    <div className="sc-st">
+                      <button onClick={() => setWakeUps(Math.max(0, wakeUps - 1))} aria-label="Fewer">−</button>
+                      <b>{wakeUps}</b>
+                      <button onClick={() => setWakeUps(wakeUps + 1)} aria-label="More">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                <button onClick={handleSubmit} disabled={submitting || loggedForDate} className="sl-save">
+                  <span className="ms">check</span>{submitting ? 'Saving...' : loggedForDate ? 'Already logged' : 'Log last night'}
+                </button>
+              </div>
+
+              <div className="sl-r">
+                <WeekBars logs={logs} />
+                <div className="sc">
+                  <div className="sc-h">
+                    <span className="sc-e">🔔</span>
+                    <div><b>Daily reminder</b><small>A nudge to log your sleep</small></div>
+                    <button className={`sc-tg${reminder?.enabled ? ' on' : ''}`} aria-label="Daily reminder"
+                      onClick={async () => {
+                        if (!reminder?.enabled) { setRemEnabled(true); setShowReminder(true); return; }
+                        try { await api.put("/users/sleep-reminder", { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, reminderTimeLocal: reminder.reminderTimeLocal, enabled: false }); setReminder({ ...reminder, enabled: false }); toast({ title: "Reminder disabled", className: "bg-green-500 text-white" }); } catch {}
+                      }} />
+                  </div>
+                  <button className="sc-rt" onClick={() => setShowReminder(true)}>
+                    <span>Remind me at</span><b>{reminder?.enabled ? reminder.reminderTimeLocal : 'Off'}<span className="ms">expand_more</span></b>
                   </button>
                 </div>
-              )}
-
-              {loggedForDate && (
-                <div className="p-4 rounded-2xl text-center" style={{ background: `${TEAL}22` }}>
-                  <p className="text-white/70 text-sm">✅ You've already logged sleep for {logDate === new Date().toISOString().split('T')[0] ? 'today' : logDate}</p>
-                </div>
-              )}
-
-              <Card emoji="🌙" title="Hours of Sleep" subtitle="How long did you sleep?">
-                <div className="flex items-center gap-4">
-                  <div className="flex-1 relative">
-                    <input type="range" min={0} max={14} step={0.5} value={hours} onChange={e => setHours(+e.target.value)}
-                      className="w-full h-2 rounded-full appearance-none cursor-pointer"
-                      style={{ background: `linear-gradient(to right, ${ORANGE} ${(hours/14)*100}%, rgba(255,255,255,0.1) ${(hours/14)*100}%)` }} />
-                  </div>
-                  <div className="min-w-[56px] h-[56px] rounded-2xl flex items-center justify-center" style={{ background: `${ORANGE}22` }}>
-                    <span className="text-2xl font-bold" style={{ color: ORANGE }}>{hours}<span className="text-base">h</span></span>
-                  </div>
-                </div>
-                <div className="flex justify-between text-[11px] text-white/30 mt-1.5 px-0.5"><span>0h</span><span>7h</span><span>14h</span></div>
-                <style>{`
-                  input[type="range"] { -webkit-appearance: none; outline: none; }
-                  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: ${ORANGE}; cursor: grab; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); transition: transform 0.1s ease; }
-                  input[type="range"]::-webkit-slider-thumb:active { cursor: grabbing; transform: scale(1.15); }
-                  input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: ${ORANGE}; cursor: grab; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
-                  input[type="range"]::-moz-range-track { background: transparent; }
-                `}</style>
-              </Card>
-
-              <Card emoji="⚡" title="Energy Level" subtitle="How did you feel after waking up?">
-                <div className="grid grid-cols-5 gap-2">
-                  {ENERGY.map((e, i) => {
-                    const sel = energy === i + 1;
-                    return (
-                      <button key={i} onClick={() => setEnergy(i + 1)}
-                        className={`flex flex-col items-center py-3 rounded-2xl transition-all ${sel ? 'border-2 border-[#E9C46A]' : 'border border-transparent'}`}
-                        style={{ background: sel ? 'rgba(233,196,106,0.15)' : 'rgba(255,255,255,0.05)' }}>
-                        <span className="text-2xl sm:text-3xl">{e.emoji}</span>
-                        <span className={`text-[10px] sm:text-[11px] mt-1.5 leading-tight text-center ${sel ? 'text-white' : 'text-white/40'}`}>{e.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </Card>
-
-              <YesNoCard emoji="☕" title="Caffeine Before Bed?" subtitle="Energy drinks or coffee within 4hrs of bed?" value={caffeine} onChange={setCaffeine} />
-              <YesNoCard emoji="📱" title="Screens in Bed?" subtitle="Phone, tablet, or laptop in bed?" value={screens} onChange={setScreens} />
-
-              <Card emoji="⏰" title="Night Wake-Ups" subtitle="How many times did you wake up?">
-                <div className="flex items-center justify-center gap-6">
-                  <button onClick={() => setWakeUps(Math.max(0, wakeUps - 1))} className="w-11 h-11 rounded-full flex items-center justify-center text-white text-xl" style={{ background: 'rgba(255,255,255,0.1)' }}>−</button>
-                  <span className="text-white text-[32px] font-bold w-8 text-center">{wakeUps}</span>
-                  <button onClick={() => setWakeUps(wakeUps + 1)} className="w-11 h-11 rounded-full flex items-center justify-center text-white text-xl" style={{ background: 'rgba(255,255,255,0.1)' }}>+</button>
-                </div>
-              </Card>
-
-              <button onClick={handleSubmit} disabled={submitting || loggedForDate} className="w-full py-[18px] rounded-2xl text-white font-semibold text-base disabled:opacity-40"
-                style={{ background: `linear-gradient(135deg, ${ORANGE}, ${PURPLE}, #3498DB)` }}>
-                {submitting ? 'Saving...' : loggedForDate ? 'Already Logged' : "🌙 Log Tonight's Sleep"}
-              </button>
+              </div>
             </div>
           )}
 
@@ -480,32 +442,46 @@ export default function SleepTracker() {
 
 // ── Sub-components ──
 
-function Card({ emoji, title, subtitle, children }: { emoji: string; title: string; subtitle: string; children: React.ReactNode }) {
+function YesNo({ emoji, title, subtitle, value, onChange }: { emoji: string; title: string; subtitle: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="w-full p-5 rounded-[20px]" style={{ background: CARD }}>
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.1)' }}>{emoji}</div>
-        <div><p className="text-white font-semibold">{title}</p><p className="text-white/50 text-[13px]">{subtitle}</p></div>
+    <div className="sc scs">
+      <div className="sc-h"><span className="sc-e">{emoji}</span><div><b>{title}</b><small>{subtitle}</small></div></div>
+      <div className="sc-yn">
+        <button className={!value ? 'on' : ''} onClick={() => onChange(false)}>{!value ? '🚫 ' : ''}Nope</button>
+        <button className={value ? 'on' : ''} onClick={() => onChange(true)}>Yeah</button>
       </div>
-      {children}
     </div>
   );
 }
 
-function YesNoCard({ emoji, title, subtitle, value, onChange }: { emoji: string; title: string; subtitle: string; value: boolean; onChange: (v: boolean) => void }) {
+// This week: the last 7 nights logged, newest on the right.
+function WeekBars({ logs }: { logs: SleepLog[] }) {
+  const DAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const week = [...logs].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()).slice(-7);
+  if (week.length === 0) {
+    return <div className="sc"><div className="sw-t"><b>This week</b></div><p className="sw-n">Log a night to see your week here.</p></div>;
+  }
+  const avg = week.reduce((s, l) => s + l.hoursOfSleep, 0) / week.length;
+  const short = week.reduce((m, l) => (l.hoursOfSleep < m.hoursOfSleep ? l : m), week[0]);
+  const scr = week.filter((l) => l.screensInBed).length;
   return (
-    <Card emoji={emoji} title={title} subtitle={subtitle}>
-      <div className="flex gap-3">
-        <button onClick={() => onChange(false)} className={`flex-1 py-3.5 rounded-xl font-semibold text-sm transition ${!value ? 'text-white' : 'text-white/40'}`} style={{ background: !value ? TEAL : 'rgba(255,255,255,0.05)' }}>
-          {!value ? '🚫 ' : ''}Nope!
-        </button>
-        <button onClick={() => onChange(true)} className={`flex-1 py-3.5 rounded-xl font-semibold text-sm transition ${value ? 'text-white' : 'text-white/40'}`} style={{ background: value ? ORANGE : 'rgba(255,255,255,0.05)' }}>
-          {value ? `${emoji} ` : ''}Yeah...
-        </button>
+    <div className="sc">
+      <div className="sw-t"><b>This week</b><small>Average <em>{avg.toFixed(1)}h</em></small></div>
+      <div className="sw">
+        {week.map((l) => (
+          <div className="sw-b" key={l.id}>
+            <em>{l.hoursOfSleep}h</em>
+            <i style={{ height: `${Math.max(6, (l.hoursOfSleep / 10) * 100)}%` }} className={l.hoursOfSleep < 6.5 ? 'lo' : ''} />
+            <small>{DAY[new Date(l.createdAt).getDay()]}</small>
+          </div>
+        ))}
       </div>
-    </Card>
+      <p className="sw-n">{LONG[new Date(short.createdAt).getDay()]} was your shortest night. Screens in bed on {scr} of {week.length} nights.</p>
+    </div>
   );
 }
+
 
 function Pill({ emoji, text, bg }: { emoji: string; text: string; bg: string }) {
   return <span className="px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs text-white font-semibold" style={{ background: bg }}>{emoji} {text}</span>;

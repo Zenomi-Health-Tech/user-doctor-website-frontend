@@ -24,7 +24,10 @@ export function NavMain({
     <SidebarGroup className="flex-1 overflow-y-auto px-3 py-4">
       <SidebarMenu className="space-y-1">
         {items.map((item) => {
-          const isActive = location.pathname === item.url || location.pathname.startsWith(item.url + '/');
+          // The teen plan pages open from the home, so Home stays lit on them.
+          const homeKids = ['/reset-kit', '/saved', '/my-plan', '/reset/'];
+          const isActive = location.pathname === item.url || location.pathname.startsWith(item.url + '/') ||
+            (item.url === '/dashboard' && homeKids.some((p) => location.pathname.startsWith(p)));
           const isSleep = item.url === '/sleep-tracker';
           return (
             <SidebarMenuItem key={item.title}>

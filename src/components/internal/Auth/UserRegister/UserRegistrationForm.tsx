@@ -35,7 +35,9 @@ const UserRegistrationForm = () => {
         setValue,
         formState: { errors },
     } = useForm<UserFormData>({
-        resolver: zodResolver(userSchema)
+        resolver: zodResolver(userSchema),
+        // Email from the teen sign in code step, when a new email comes through.
+        defaultValues: { email: sessionStorage.getItem('teenEmail') || '' },
     });
 
     const handlePhoneChange = (value: string, country: { dialCode?: string }) => {
