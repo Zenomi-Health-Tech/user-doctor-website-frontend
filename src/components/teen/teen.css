@@ -1076,3 +1076,4 @@
 .zn .tsi-code input{width:64px;height:64px;border-radius:16px;border:1.5px solid #E6E0EA;text-align:center;font:inherit;font-size:26px;font-weight:800;color:#2A1236;outline:none}
 .zn .tsi-code input:focus{border-color:#8B2D6C}
 .zn .tsi-code.bad input{border-color:#E0475B}
+.tn .k2-act{flex-wrap:wrap}

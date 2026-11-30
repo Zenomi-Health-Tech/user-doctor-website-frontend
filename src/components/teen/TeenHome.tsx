@@ -57,11 +57,11 @@ export default function TeenHome({ tests, userName, onTakeTest, busyTestId, step
     <>
       <div className="whrow hide-m">
         <h2 className="wh">👋 Hey <b>{name}</b>, ready to check in?</h2>
-        {home && <button className="wsav" onClick={() => navigate("/saved")}><Ms f>favorite</Ms>Saved <b>{saved}</b></button>}
+        {home && plan && <button className="wsav" onClick={() => navigate("/saved")}><Ms f>favorite</Ms>Saved <b>{saved}</b></button>}
       </div>
-      <div className={`top hide-d${home ? " sm" : ""}`}>
+      <div className={`top hide-d${plan ? " sm" : ""}`}>
         <div className="hey">👋 Hey <b>{name}</b>, ready to check in with yourself today?</div>
-        {home && <button className="savbtn" onClick={() => navigate("/saved")}><Ms f>favorite</Ms><b>{saved}</b><small>Saved</small></button>}
+        {home && plan && <button className="savbtn" onClick={() => navigate("/saved")}><Ms f>favorite</Ms><b>{saved}</b><small>Saved</small></button>}
       </div>
     </>
   );
@@ -116,7 +116,7 @@ export default function TeenHome({ tests, userName, onTakeTest, busyTestId, step
               <div className={`ic3${!isNext && !fin ? " dim" : ""}`} key={t.id}>
                 <div className="it tb" style={{ background: tileBg(c.tint) }}><span className="em" style={{ fontSize: 23 }}>{c.emoji}</span></div>
                 {isNext && <span className="ib nx">Next</span>}
-                {fin && <span className="ib ok">Done</span>}
+                {fin && <span className="ib ok"><Ms f>check</Ms></span>}
                 <small>{c.short}</small>
               </div>
             );
