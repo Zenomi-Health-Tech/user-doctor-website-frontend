@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import api from '@/utils/api';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { CheckCircle, ChevronLeft, Lightbulb } from 'lucide-react';
+import { ChevronLeft, Lightbulb } from 'lucide-react';
 import Lottie from 'lottie-react';
 import LottieLoader from '@/components/shared/LottieLoader';
+import { planApi } from '@/components/teen/plan';
+import '@/components/teen/teen.css';
 
 interface Analytics {
   id: string; cycle: string; updatedAt: string; testsCompleted: number;
@@ -20,6 +22,8 @@ export default function Results() {
   const [animated, setAnimated] = useState(false);
   const [courses, setCourses] = useState<{id: string; title: string; category: string; courseLink: string}[]>([]);
   const [allTestsDone, setAllTestsDone] = useState(false);
+  const [view, setView] = useState<number | null>(null);
+  const [week, setWeek] = useState<{ streak: number; resets: number } | null>(null);
   const navigate = useNavigate();
   useAuth();
 
@@ -42,6 +46,10 @@ export default function Results() {
       } catch { }
       setLoading(false);
       setTimeout(() => setAnimated(true), 100);
+      // This week, from the teen plan (streak from home, resets from stats)
+      Promise.all([planApi.stats(), planApi.home()])
+        .then(([st, h]) => setWeek({ streak: h?.streak?.days ?? 0, resets: st?.thisWeek?.resets ?? 0 }))
+        .catch(() => {});
     })();
   }, []);
 
@@ -51,7 +59,6 @@ export default function Results() {
   const scores = selected?.normalizedScores || selected?.rawScores || {};
   const bandLabels = selected?.bandLabels || {};
   const bandColors = selected?.bandColors || {};
-  const barData = Object.entries(scores).map(([key, value]) => ({ title: key, value: Number(value) || 0 }));
 
   // ── Empty State ──
   if (analytics.length === 0) {
@@ -95,133 +102,125 @@ export default function Results() {
     );
   }
 
+  // Rounds in order (Start, Midpoint, Finish). Only released cycles come back from /users/analytics,
+  // so the report release gate still decides what the teen can see.
+  const cycNo = (a: Analytics) => parseInt(String(a.cycle).replace(/\D/g, ''), 10) || 0;
+  const ordered = [...analytics].sort((x, y) => cycNo(x) - cycNo(y) || new Date(x.updatedAt).getTime() - new Date(y.updatedAt).getTime());
+  const ROUND = ['Start', 'Midpoint', 'Finish'];
+  const tab = view ?? (ordered.length > 1 ? 3 : ordered.length - 1);
+  const pick = (i: number) => { setView(i); if (i < 3) setSelectedIdx(analytics.indexOf(ordered[i])); setAnimated(false); setTimeout(() => setAnimated(true), 50); };
+  // Overall wellness reads higher = better: severity scales (Sleep, Nutrition, PHQ-9, GAD-7) count as
+  // 100 minus the score, Emotional as it is, so a better round never shows as a drop.
+  const avgOf = (a?: Analytics) => {
+    const v = Object.entries(a?.normalizedScores || a?.rawScores || {}).map(([k, x]) => {
+      const n = Math.min(Math.max(Number(x) || 0, 0), 100);
+      return SEVERITY_KEYS.some((sk) => findKey(k, [sk])) ? 100 - n : n;
+    });
+    return v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : 0;
+  };
+  const roundSel = tab < 3 ? ordered[tab] : undefined;
+  const selScores = roundSel ? (roundSel.normalizedScores || roundSel.rawScores || {}) : scores;
+  const selBars = Object.entries(selScores).map(([key, value]) => ({ title: key, value: Number(value) || 0 }));
+  const dateOf = (a?: Analytics) => a?.updatedAt ? new Date(a.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const shortOf = (a?: Analytics) => a?.updatedAt ? new Date(a.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+  const firstAvg = avgOf(ordered[0]);
+  const reportOf = roundSel || ordered[ordered.length - 1];
+
   return (
-    <div className="min-h-screen font-['Poppins'] bg-white">
-      <div className="max-w-lg mx-auto px-2.5 sm:px-6 py-5">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6 px-1">
+    <div className="tn min-h-screen font-['Poppins'] bg-white">
+      <div className="wnarrow px-4 sm:px-6 py-5">
+        {/* Phone header, as in the app Stats tab */}
+        <div className="flex items-center justify-between mb-5 lg:hidden">
           <button onClick={() => navigate('/dashboard')} className="w-10 h-10 rounded-full bg-[#8B2D6C]/20 flex items-center justify-center">
             <ChevronLeft className="w-5 h-5 text-[#8B2D6C]" />
           </button>
-          <h1 className="text-xl font-bold text-black">Reports</h1>
+          <h1 className="text-xl font-bold text-black">Results</h1>
           <div className="w-10" />
         </div>
 
-        {/* Cycle dropdown */}
-        <div className="px-2.5 sm:px-0 mb-5">
-          <select
-            className="w-full rounded-2xl px-4 py-3 bg-[#F6F2F7] text-base border-0 focus:outline-none focus:ring-2 focus:ring-[#8B2D6C] appearance-none"
-            value={selectedIdx}
-            onChange={e => { setSelectedIdx(+e.target.value); setAnimated(false); setTimeout(() => setAnimated(true), 50); }}
-          >
-            {analytics.map((a, i) => (
-              <option key={a.id} value={i}>Assessment cycle {a.cycle || i + 1}</option>
-            ))}
-          </select>
+        {/* Start, Midpoint, Finish, All rounds */}
+        <div className="rounds tabs4">
+          {ROUND.map((r, i) => (
+            <button key={r} className={`${tab === i ? 'on' : ''}${ordered[i] ? '' : ' off'}`} disabled={!ordered[i]} onClick={() => pick(i)}>{r}</button>
+          ))}
+          <button className={`${tab === 3 ? 'on' : ''}${ordered.length > 1 ? '' : ' off'}`} disabled={ordered.length < 2} onClick={() => pick(3)}>All rounds</button>
         </div>
 
-        {/* Cycle summary card — matches app's gradient card in StatisticsScreen */}
-        {selected && (
-          <div className="px-2.5 sm:px-0 mb-5">
-            <div className="rounded-2xl p-5 flex items-center justify-between" style={{ background: 'linear-gradient(135deg, #704180, #8B2D6C)' }}>
-              <div className="flex items-center gap-3">
-                {/* assessment_rounded icon — square with bar chart bars, matches app */}
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.2)' }}>
-                <svg className="w-5 h-5" fill="white" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
-                </div>
-                <div>
-                  <p className="text-white font-semibold text-sm">{selected.cycle ? `Assessment ${selected.cycle}` : 'Assessment Cycle'}</p>
-                  {selected.updatedAt && <p className="text-white/70 text-xs mt-0.5">{new Date(selected.updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</p>}
-                </div>
-              </div>
-              <div className="px-3 py-1.5 rounded-full" style={{ background: 'rgba(255,255,255,0.25)' }}>
-                <span className="text-white font-semibold text-sm">{selected.testsCompleted ?? 0}/5</span>
-              </div>
+        <div className="rp" data-r={tab}>
+          <div className="cyc">
+            <span className="ci2"><span className="ms">{tab === 3 ? 'insights' : 'assessment'}</span></span>
+            <div style={{ flex: 1 }}>
+              {tab === 3 ? (
+                <>
+                  <b>All {ordered.length} rounds</b>
+                  <small>{ordered.map((a, i) => `${ROUND[i]} ${shortOf(a)}`).join(' · ')}</small>
+                </>
+              ) : (
+                <>
+                  <b>{ROUND[tab]}</b>
+                  <small>{dateOf(roundSel)}</small>
+                </>
+              )}
             </div>
+            <span className="cnt3">{tab === 3 ? `${ordered.length}/3` : `${roundSel?.testsCompleted ?? 0}/5`}</span>
+          </div>
+
+          <div className="ovr">
+            <small>OVERALL WELLNESS</small>
+            <b>{tab === 3 ? ordered.map((a) => `${avgOf(a)}%`).join(' → ') : `${avgOf(roundSel)}%`}</b>
+            {tab === 0 || ordered.length < 2 ? <p>Normalized across all 5 scales</p> : (() => {
+              const d = (tab === 3 ? avgOf(ordered[ordered.length - 1]) : avgOf(roundSel)) - firstAvg;
+              return <span className="chg2">{d >= 0 ? '▲' : '▼'} {Math.abs(d)} since Start</span>;
+            })()}
+          </div>
+
+          <div className="tn-rchart">
+            {tab === 3
+              ? <RoundsChart rounds={ordered.map((a) => a.normalizedScores || a.rawScores || {})} />
+              : selBars.length > 0
+                ? <AnimatedBarChart data={selBars} labels={roundSel?.bandLabels || bandLabels} colors={roundSel?.bandColors || bandColors} animated={animated} dark />
+                : <div className="h-[220px] flex items-center justify-center rounded-2xl bg-white/10"><p className="text-sm text-white/70">Complete tests to see your scores here</p></div>}
+          </div>
+        </div>
+
+        {/* Short Report, same call as before */}
+        {reportOf?.reportView ? (
+          <button
+            onClick={async () => {
+              try {
+                const res = await api.get('/users/analytics');
+                const fresh = (res.data.data || []).find((x: Analytics) => x.id === reportOf.id);
+                window.open(fresh?.reportView || reportOf.reportView, '_blank');
+              } catch {
+                window.open(reportOf.reportView, '_blank');
+              }
+            }}
+            className="pbtn w-full"
+          >
+            <span className="ms">description</span>Short Report
+          </button>
+        ) : (reportOf?.testsCompleted ?? 0) > 0 && (
+          <div className="w-full mt-6 px-4 py-3.5 rounded-2xl flex items-center gap-3" style={{ background: 'rgba(255,152,0,0.1)', border: '1px solid rgba(255,152,0,0.3)' }}>
+            <div className="w-4 h-4 flex-shrink-0 rounded-full border-2 border-orange-400 border-t-transparent animate-spin" />
+            <p className="text-sm font-medium" style={{ color: '#e65100' }}>Your report is being generated. Pull down to refresh.</p>
           </div>
         )}
 
-        {/* Overall Wellness card — matches app: purple gradient, large ring left, text right */}
-        {barData.length > 0 && (() => {
-          const avg = Math.round(barData.reduce((s, d) => s + d.value, 0) / barData.length);
-          const r = 46; const circ = 2 * Math.PI * r;
-          return (
-            <div className="px-2.5 sm:px-0 mb-5">
-              <div className="rounded-2xl p-5 flex items-center gap-5" style={{ background: 'linear-gradient(135deg, #704180, #8B2D6C)' }}>
-                {/* Circular progress ring — 120×120 matching app */}
-                <div className="relative flex-shrink-0" style={{ width: 120, height: 120 }}>
-                  <svg width="120" height="120" viewBox="0 0 120 120">
-                    <circle cx="60" cy="60" r={r} stroke="rgba(255,255,255,0.2)" strokeWidth="8" fill="none" />
-                    <circle cx="60" cy="60" r={r} stroke="white" strokeWidth="8" fill="none"
-                      strokeDasharray={circ}
-                      strokeDashoffset={circ * (1 - avg / 100)}
-                      strokeLinecap="round" transform="rotate(-90 60 60)"
-                      style={{ transition: 'stroke-dashoffset 1s ease-out' }} />
-                    <text x="50%" y="50%" textAnchor="middle" dy=".35em" fontSize="32" fill="white" fontWeight="bold">{avg}</text>
-                  </svg>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-white/70 text-[11px] font-semibold tracking-wider uppercase mb-1">Overall Wellness</p>
-                  <p className="text-white text-2xl font-bold font-['Urbanist']">{avg}%</p>
-                  <p className="text-white/70 text-xs mt-1">Normalized across all 5 scales</p>
-                </div>
+        {/* This week, from the teen plan */}
+        {week && (
+          <>
+            <div className="sech" style={{ marginTop: 22 }}><b>This week</b></div>
+            <div className="progc">
+              <div className="wk">
+                <div><span>🔥</span><b>{week.streak}</b><small>day streak</small></div>
+                <div><span>🧩</span><b>{week.resets}</b><small>resets done</small></div>
               </div>
             </div>
-          );
-        })()}
+          </>
+        )}
 
-        {/* Tests completed */}
-        <div className="px-2.5 sm:px-0">
-          <p className="text-sm text-[#6C7278]">{selected?.testsCompleted ?? 0} of 5 tests completed</p>
-          <div className="flex gap-2 mt-2.5 mb-[30px]">
-            {[0, 1, 2, 3, 4].map(i => (
-              <CheckCircle key={i} className={`w-7 h-7 sm:w-8 sm:h-8 ${(selected?.testsCompleted ?? 0) > i ? 'text-green-500' : 'text-gray-300'}`} />
-            ))}
-          </div>
-        </div>
-
-        {/* Bar Chart */}
-        <div className="mb-[30px]">
-          {barData.length > 0 ? (
-            <AnimatedBarChart data={barData} labels={bandLabels} colors={bandColors} animated={animated} />
-          ) : (
-            <div className="h-[220px] sm:h-[260px] flex items-center justify-center rounded-2xl bg-gray-50">
-              <p className="text-sm text-gray-400">Complete tests to see your scores here</p>
-            </div>
-          )}
-        </div>
-
-        {/* Short Report CTA — matches app exactly */}
-        <div className="px-2.5 sm:px-0">
-          {selected?.reportView ? (
-            <button
-              onClick={async () => {
-                try {
-                  const res = await api.get('/users/analytics');
-                  const freshData = res.data.data || [];
-                  const fresh = freshData[selectedIdx];
-                  const url = fresh?.reportView || selected.reportView;
-                  window.open(url, '_blank');
-                } catch {
-                  window.open(selected.reportView, '_blank');
-                }
-              }}
-              className="flex items-center justify-center gap-2 w-full py-4 rounded-2xl text-white font-bold text-base hover:opacity-90 transition"
-              style={{ background: 'linear-gradient(135deg, #704180, #8B2D6C)' }}
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-              Download full report
-            </button>
-          ) : (selected?.testsCompleted ?? 0) > 0 && (
-            /* Report generating indicator — matches app's orange spinner */
-            <div className="w-full px-4 py-3.5 rounded-2xl flex items-center gap-3" style={{ background: 'rgba(255,152,0,0.1)', border: '1px solid rgba(255,152,0,0.3)' }}>
-              <div className="w-4 h-4 flex-shrink-0 rounded-full border-2 border-orange-400 border-t-transparent animate-spin" />
-              <p className="text-sm font-medium" style={{ color: '#e65100' }}>Your report is being generated. Pull down to refresh.</p>
-            </div>
-          )}
-
-          {/* Zenomi Learn Courses Card - only when all tests done */}
-          {allTestsDone && (
+        {/* Zenomi Learn Courses Card - only when all tests done */}
+        {allTestsDone && (
           <div className="rounded-[20px] overflow-hidden mt-[30px]" style={{ background: 'linear-gradient(135deg, #704180, #8B2D6C)' }}>
             <div className="p-5">
               <div className="flex items-center gap-3 mb-4">
@@ -252,12 +251,89 @@ export default function Results() {
               </a>
             </div>
           </div>
-          )}
-        </div>
+        )}
 
         <div className="h-24" />
       </div>
     </div>
+  );
+}
+
+// ── All rounds: one group of bars per scale, Start, Midpoint, Finish side by side ──
+const ROUND_TILE: Record<string, [string, string]> = { Sleep: ['🌙', '#7C5CFC'], Nutrition: ['🥗', '#2D9F83'], Emotional: ['🌱', '#FF6B9D'], 'PHQ-9': ['⛅', '#8B5CF6'], 'GAD-7': ['🧘', '#FF6B6B'] };
+function RoundsChart({ rounds }: { rounds: Record<string, number>[] }) {
+  const val = (r: Record<string, number>, k: string) => { const key = Object.keys(r).find((x) => findKey(x, [k])); return key ? Number(r[key]) || 0 : null; };
+  const SF = ['S', 'M', 'F'].slice(0, rounds.length);
+  const section = (keys: string[], severity: boolean) => {
+    const cols = keys.map((k) => ({ k, vals: rounds.map((r) => val(r, k)) })).filter((c) => c.vals.some((v) => v !== null && v > 0));
+    if (!cols.length) return null;
+    return (
+      <div className="chartc">
+        <div className="chart2">
+          <div className="yax">{['100%', '75%', '50%', '25%', '0%'].map((l) => <span key={l}>{l}</span>)}</div>
+          <div className="plot">
+            <div className="grid5">{[0, 1, 2, 3, 4].map((i) => <i key={i} />)}</div>
+            <div className="rods">
+              {cols.map((c) => {
+                // Wellness Scores read taller = better (severity scales are flipped, as on the single round view);
+                // Depression & Anxiety keeps raw severity, "Higher = more severe".
+                const inv = !severity && SEVERITY_KEYS.includes(c.k);
+                const shown = c.vals.map((v) => (v === null ? null : Math.round(inv ? 100 - v : v)));
+                const first = shown.find((v) => v !== null) ?? 0;
+                const last = [...shown].reverse().find((v) => v !== null) ?? 0;
+                const d = last - first;
+                const good = severity ? d <= 0 : d >= 0;
+                return (
+                  <div className="gcol" key={c.k}>
+                    {d !== 0 && <span className={`chg ${good ? 'up' : 'dn'}`}>{d > 0 ? '▲' : '▼'} {Math.abs(d)} {d > 0 ? 'Higher' : 'Lower'}</span>}
+                    <div className="gbars">
+                      {c.vals.map((v, i) => {
+                        if (v === null) return <div className="gb" key={i} />;
+                        const color = severity ? severityColor(v) : SEVERITY_KEYS.includes(c.k) ? severityColor(v) : wellnessColor(v);
+                        return (
+                          <div className="gb" key={i}>
+                            <span className="gv">{shown[i]}</span>
+                            <i className={`grod r${Math.min(i, 2)}`} style={{ height: Math.max(((shown[i] || 0) / 100) * 120, 3), background: color }} />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <div className="xrow">
+          {cols.map((c) => {
+            const [e, t] = ROUND_TILE[c.k] || ['•', '#999999'];
+            return (
+              <div className="xn" key={c.k}>
+                <span className="ctile" style={{ background: `${t}22`, boxShadow: `inset 0 0 0 1.5px ${t}55` }}>{e}</span>
+                <span>{c.k === 'Emotional' ? <>Emotional<br />Wellness</> : c.k}</span>
+                <small className="sfm">{SF.map((x) => <i key={x}>{x}</i>)}</small>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+  const legend = (items: [string, string][]) => (
+    <div className="leg">
+      {items.map(([l, c]) => <span className="ld" key={l}><i style={{ background: c }} />{l}</span>)}
+      <span className="ld rk">S Start · M Midpoint · F Finish</span>
+    </div>
+  );
+  return (
+    <>
+      <div className="sech"><b>Wellness Scores</b><small>Green = good, red = needs attention</small></div>
+      {legend([['Good', '#00C48C'], ['Fair', '#F5A623'], ['Moderate', '#FF8C00'], ['Needs attention', '#FF5C5C']])}
+      {section(WELLNESS_KEYS, false)}
+      <div className="sech"><b>Depression &amp; Anxiety Scores</b><small>Higher = more severe</small></div>
+      {legend([['Minimal', '#00C48C'], ['Mild', '#F5A623'], ['Moderate', '#FF8C00'], ['Severe', '#FF5C5C']])}
+      {section(ANXIETY_KEYS, true)}
+    </>
   );
 }
 
@@ -306,9 +382,9 @@ function findKey(raw: string, keys: string[]) {
     || raw.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(raw.toLowerCase()));
 }
 
-function BarSection({ title, note, legend, entries, labels, colors, animated, invertHeightForSeverity = false }:
+function BarSection({ title, note, legend, entries, labels, colors, animated, invertHeightForSeverity = false, dark = false }:
   { title: string; note: string; legend: {label:string; color:string}[];
-    entries: {key:string; value:number}[]; labels: Record<string, string>; colors: Record<string, string>; animated: boolean; invertHeightForSeverity?: boolean }) {
+    entries: {key:string; value:number}[]; labels: Record<string, string>; colors: Record<string, string>; animated: boolean; invertHeightForSeverity?: boolean; dark?: boolean }) {
   const BAR_H = 140;
   // The label sits above the bar within this same fixed-height budget —
   // reserve room for it so a near-100% bar doesn't visually overflow.
@@ -318,14 +394,14 @@ function BarSection({ title, note, legend, entries, labels, colors, animated, in
     <div className="mb-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-sm font-bold text-black">{title}</span>
-        <span className="text-[11px] text-gray-400">{note}</span>
+        <span className={`text-sm font-bold ${dark ? 'text-white' : 'text-black'}`}>{title}</span>
+        <span className={`text-[11px] ${dark ? 'text-white/85' : 'text-gray-400'}`}>{note}</span>
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-1 mb-3">
         {legend.map(l => (
           <div key={l.label} className="flex items-center gap-1.5">
             <div className="w-2 h-2 rounded-full" style={{ background: l.color }} />
-            <span className="text-[11px] text-gray-500">{l.label}</span>
+            <span className={`text-[11px] ${dark ? 'text-white/85' : 'text-gray-500'}`}>{l.label}</span>
           </div>
         ))}
       </div>
@@ -406,7 +482,7 @@ function BarSection({ title, note, legend, entries, labels, colors, animated, in
   );
 }
 
-function AnimatedBarChart({ data, labels, colors, animated }: { data: { title: string; value: number }[]; labels: Record<string, string>; colors: Record<string, string>; animated: boolean }) {
+function AnimatedBarChart({ data, labels, colors, animated, dark = false }: { data: { title: string; value: number }[]; labels: Record<string, string>; colors: Record<string, string>; animated: boolean; dark?: boolean }) {
   const wellnessEntries = WELLNESS_KEYS
     .map(k => { const d = data.find(x => findKey(x.title, [k])); return { key: k, value: d?.value ?? 0 }; })
     .filter(e => e.value > 0);
@@ -419,12 +495,12 @@ function AnimatedBarChart({ data, labels, colors, animated }: { data: { title: s
       {wellnessEntries.length > 0 && (
         <BarSection title="Wellness Scores" note="Green = good, red = needs attention"
           legend={[{label:'Good',color:'#00C48C'},{label:'Fair',color:'#F5A623'},{label:'Moderate',color:'#FF8C00'},{label:'Needs attention',color:'#FF5C5C'}]}
-          entries={wellnessEntries} labels={labels} colors={colors} animated={animated} invertHeightForSeverity />
+          entries={wellnessEntries} labels={labels} colors={colors} animated={animated} invertHeightForSeverity dark={dark} />
       )}
       {anxietyEntries.length > 0 && (
-        <BarSection title="Depression & Anxiety" note="Higher = more severe"
+        <BarSection title="Depression & Anxiety Scores" note="Higher = more severe"
           legend={[{label:'Minimal',color:'#00C48C'},{label:'Mild',color:'#F5A623'},{label:'Moderate',color:'#FF8C00'},{label:'Severe',color:'#FF5C5C'}]}
-          entries={anxietyEntries} labels={labels} colors={colors} animated={animated} />
+          entries={anxietyEntries} labels={labels} colors={colors} animated={animated} dark={dark} />
       )}
     </div>
   );
