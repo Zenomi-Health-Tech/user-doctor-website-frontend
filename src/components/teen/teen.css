@@ -1047,3 +1047,32 @@
   .tn.tsl .tsl-wake .sc-st{margin:0;width:130px}
   .tn.tsl .sl-3 .scs .sc-e{display:none}
 }
+/* profile */
+.tn.pfw{min-height:100%}
+.tn.pfw .pf-cols{max-width:1010px}
+.tn.tpf-m{min-height:100%;padding:8px 16px 40px}
+.tn .pf-fl{display:block}
+.tn .pf-fl input{display:block;width:100%;border:0;background:transparent;outline:none;font:inherit;font-size:15px;font-weight:700;color:var(--ink);padding:0}
+.tn .tpf-ph{display:flex;gap:6px}.tn .tpf-ph input.cc{width:44px;flex:none}
+.tn button.pf-r{width:100%;background:none;border:0;border-bottom:1px solid #F3EEF6;font:inherit;text-align:left;cursor:pointer;color:inherit}
+.tn button.pf-r:last-child{border-bottom:0}
+.tn .pf-r b{flex:1;font-size:15px}
+.tn .pf-ch{color:#B9AFC0}
+.tn button.pf-out,.tn button.pf-up,.tn button.pf-delw,.tn button.pf-code2,.tn button.pf-ed2{border:0;cursor:pointer;font-family:inherit;width:auto}
+.tn button.pf-out,.tn button.pf-up{width:100%;font-size:15px}
+.tn button.pf-delw{display:block;margin:12px auto 0;background:none}
+.tn .pf-av2 img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.tn .tpf-help p{color:#6B6072;margin-bottom:14px}
+.tn .tpf-pre{white-space:pre-wrap;font-family:inherit;font-size:13px;color:#3A2A44;max-height:60vh;overflow:auto}
+.tn .pf-row2>button{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;border-radius:99px;padding:7px 12px}
+/* teen sign in (inside the clinician night panel .zn) */
+.zn .tsi-or{display:flex;align-items:center;gap:10px;margin:18px 0 4px;color:#9A8FA0;font-size:13px}
+.zn .tsi-or::before,.zn .tsi-or::after{content:"";flex:1;height:1px;background:#EEE7F3}
+.zn .tsi-f{display:block;margin-top:12px;border:1.5px solid #8B2D6C;border-radius:16px;padding:9px 14px}
+.zn .tsi-f.bad{border-color:#E0475B}
+.zn .tsi-f small{display:block;font-size:11px;font-weight:800;color:#8B2D6C;letter-spacing:.6px;text-transform:uppercase}
+.zn .tsi-f input{width:100%;border:0;outline:none;font:inherit;font-size:16px;font-weight:700;color:#2A1236;padding:2px 0 0;background:transparent}
+.zn .tsi-code{display:flex;gap:12px;margin-top:22px}
+.zn .tsi-code input{width:64px;height:64px;border-radius:16px;border:1.5px solid #E6E0EA;text-align:center;font:inherit;font-size:26px;font-weight:800;color:#2A1236;outline:none}
+.zn .tsi-code input:focus{border-color:#8B2D6C}
+.zn .tsi-code.bad input{border-color:#E0475B}
