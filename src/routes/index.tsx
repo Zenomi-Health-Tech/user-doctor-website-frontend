@@ -14,6 +14,7 @@ function SuspenseLoader() {
   );
 }
 import { ProtectedRoute } from "./ProtectedRoute";
+import { isDoctorToken } from "@/components/doctor/lib";
 
 
 const NotFound = lazy(() => import("@/pages/NotFound"));
@@ -25,21 +26,22 @@ const Profile = lazy(() => import("@/pages/Profile"));
 const Notifications = lazy(() => import("@/pages/Notification"));
 const Settings = lazy(() => import("@/pages/Setting"));
 const Support = lazy(() => import("@/pages/Support"));
-const LoginScreen = lazy(() => import("@/components/internal/Auth/DoctorLogin/login/loginScreen"));
+const LoginScreen = lazy(() => import("@/components/doctor/SignIn"));
 const UserLoginScreen = lazy(() => import("@/components/internal/Auth/LoginUser/login/loginScreen"));
 const ChooseRole = lazy(() => import("@/components/internal/Auth/ChooseRole/page"));
-const RegisterScreen = lazy(() => import("@/components/internal/Auth/DoctorRegister/DoctorRegisterScreen"));
+const RegisterScreen = lazy(() => import("@/components/doctor/Register"));
 const UseregisterScreen = lazy(() => import("@/components/internal/Auth/UserRegister/RegisterScreen"));
-const PatientDetails = lazy(() => import("@/components/internal/Patients/PatientDetails"));
+const PatientDetails = lazy(() => import("@/components/doctor/TeenDetail"));
+const DoctorEditProfile = lazy(() => import("@/components/doctor/EditProfile"));
 const PaymentOnboard = lazy(() => import("@/components/internal/Auth/PaymentOnboard/PaymentOnboard"));
-const ReferredPatients = lazy(() => import("@/components/internal/ReferredPatients/ReferredPatients"));
-const SetAvailability = lazy(() => import("@/components/internal/Appointments/SetAvailability"));
+const ReferredPatients = lazy(() => import("@/components/doctor/Codes"));
+const SetAvailability = lazy(() => import("@/components/doctor/Availability"));
 const SetAvailabilityUser = lazy(() => import("@/components/internal/Appointments/SetAvailabilityUser"));
 const AvailableSlotsPage = lazy(() => import("@/components/internal/Appointments/AvailableSlots"));
 const SleepTracker = lazy(() => import("@/pages/SleepTracker"));
 const MindfulnessPage = lazy(() => import("@/pages/Mindfulness"));
 const DeleteAccount = lazy(() => import("@/pages/DeleteAccount"));
-const PendingApproval = lazy(() => import("@/components/internal/Auth/PendingApproval"));
+const PendingApproval = lazy(() => import("@/components/doctor/Pending"));
 
 
 export default function AppRouter() {
@@ -119,6 +121,10 @@ export default function AppRouter() {
         {
           path: "/profile",
           element: <Profile />,
+        },
+        {
+          path: "/profile/edit",
+          element: isDoctorToken() ? <DoctorEditProfile /> : <Navigate to="/profile" replace />,
         },
         {
           path: "/notifications",
